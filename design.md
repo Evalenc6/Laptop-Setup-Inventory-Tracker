@@ -34,19 +34,23 @@ Scripts that will download system/device information and save them to a JSON fil
 Device
 
 | Serial Number (Key) | Device Type (String) | Windows Version (String) | Project ID (FK) | 
-|-|-|-|-|
+|-|-|-|-
+
 Project
 
 | Project ID (Key) | Project Name (String)| API Key | 
 |-|-|-|
+
 Install Step 
 
 | ID (Key) |  Serial Number (Reference Device) | App Name | Status | Log Path | Timestamp
 | :-|:-:|:- | - | - | - |
+
 Project App 
 
 | Project ID (Foreign Key)| App Name | Install Command | Critical Level | Order | 
 | :-|:-:|:- | - | - |
+
 # API Endpoints 
 
 Backend 
