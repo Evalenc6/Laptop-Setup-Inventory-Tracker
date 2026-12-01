@@ -31,31 +31,54 @@ Scripts that will download system/device information and save them to a JSON fil
 
 ## Database Schema 
 
-Device
+**Device**
+| Column | Type | Note |
+| :-|:-:|:- |
+| Serial Number (Key) | String| Unique identifier in all devices |
+| Device Type (String) | BigString | Type of device that is being added (ex. Latitude 5450 or Micro) |
+| Windows Version (String) | BigString| Version of the device incase it needs to update before installing apps |
+| Project ID (FK) | int32 | the device belongs to this project id |
 
-| Serial Number (Key) | Device Type (String) | Windows Version (String) | Project ID (FK) | 
-|-|-|-|-
 
-Project
+**Project**
+| Column | Type | Note |
+| :-|:-:|:- |
+| Project ID (Key) | int32 | unique project id generated when created |
+| Project Name (String) | BigString | name of the project |
+| API Key (Unique) | BigString| a randomized token that allows the device to upload data to the project tables it only works for this project |
 
-| Project ID (Key) | Project Name (String)| API Key | 
-|-|-|-|
 
-Install Step 
+**Install Step** 
+| Column | Type | Note |
+| :-|:-:|:- |
+| ID (Key) | Int32 | Unique id to install step |
+| Serial Number (Reference Device) | BigString | Serial number of the device that posted the install |
+| App Name | BigString | Name of the app that is attached to the step |
+| Status | BigString | Maybe need to normalize this as to only allow only a few possible statuses for a device|
+| Log Path | BigString | Shows the log path saved locally but later will show it in blob storage |
+| Timestamp | Time | What time the install step was posted |
 
-| ID (Key) |  Serial Number (Reference Device) | App Name | Status | Log Path | Timestamp
-| :-|:-:|:- | - | - | - |
 
-Project App 
+**Project App** 
+| Column | Type | Note |
+| :-|:-:|:- |
+| Project ID (Foreign Key) | Int32| Project name that this app is for |
+| App Name | BigString| Name of the application that is installed with this command|
+| Install Command | BigString | Long string of a bash command used to download the app |
+| Critical Level | BigString| Same thing with the status from install table |
+| Order | Int32 | What order the apps are to be installed in |
 
-| Project ID (Foreign Key)| App Name | Install Command | Critical Level | Order | 
-| :-|:-:|:- | - | - |
 
 # API Endpoints 
 
 Backend 
 | Request Type | Endpoint | What it does | 
 | :-|:-:|:- |
-
-
-
+| POST | device | When a device runs the script inside usb drive |
+| POST | installStep | Adds a install step status with the information |
+| POST | project | Adds a project with only a name parameter and backend generates API token and id |
+| PATCH | status | When a device finishes steps it uses this method to update its status and logs|
+| GET | deviceSummary | Returns devices status |
+| GET | projectIDDevices | Returns all the devices in a project |
+| GET | projects | Returns all projects that are available to view |
+| GET | status | takes in a serial number for the device and finds the time stamps in order and its information in the table | 
