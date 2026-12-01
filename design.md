@@ -34,51 +34,59 @@ Scripts that will download system/device information and save them to a JSON fil
 **Device**
 | Column | Type | Note |
 | :-|:-:|:- |
-| Serial Number (Key) | String| Unique identifier in all devices |
-| Device Type (String) | BigString | Type of device that is being added (ex. Latitude 5450 or Micro) |
-| Windows Version (String) | BigString| Version of the device incase it needs to update before installing apps |
-| Project ID (FK) | int32 | the device belongs to this project id |
-
+| Serial Number (Key) | TEXT | Unique identifier in all devices |
+| Device Type | TEXT | Type of device that is being added (ex. Latitude 5450 or Micro) |
+| Windows Version  | TEXT| Version of the device incase it needs to update before installing apps |
+| Project ID (FK) | INTEGER | the device belongs to this project id |
+| Last Seen | TEXT | Reports when the last time a device interacted with the API |  
 
 **Project**
 | Column | Type | Note |
 | :-|:-:|:- |
-| Project ID (Key) | int32 | unique project id generated when created |
-| Project Name (String) | BigString | name of the project |
-| API Key (Unique) | BigString| a randomized token that allows the device to upload data to the project tables it only works for this project |
+| Project ID (Key) | INTEGER | unique project id generated when created |
+| Project Name  | TEXT | name of the project |
+| API Key (Unique) | TEXT | hashed version of the API key |
 
 
 **Install Step** 
 | Column | Type | Note |
 | :-|:-:|:- |
-| ID (Key) | Int32 | Unique id to install step |
-| Serial Number (Reference Device) | BigString | Serial number of the device that posted the install |
-| App Name | BigString | Name of the app that is attached to the step |
-| Status | BigString | Maybe need to normalize this as to only allow only a few possible statuses for a device|
-| Log Path | BigString | Shows the log path saved locally but later will show it in blob storage |
-| Timestamp | Time | What time the install step was posted |
+| ID (Key) | INTEGER | Unique id to install step |
+| Serial Number (Reference Device) | TEXT | Serial number of the device that posted the install |
+| App Name | TEXT | Name of the app that is attached to the step |
+| Status | TEXT | pending, running, succeeded and failed check this text at FASTAPI |
+| Log Path | TEXT | Shows the log path saved locally but later will show it in blob storage |
+| Timestamp | TEXT (ISO-FORMAT) | What time the install step was posted |
 
 
 **Project App** 
 | Column | Type | Note |
 | :-|:-:|:- |
-| Project ID (Foreign Key) | Int32| Project name that this app is for |
-| App Name | BigString| Name of the application that is installed with this command|
-| Install Command | BigString | Long string of a bash command used to download the app |
-| Critical Level | BigString| Same thing with the status from install table |
-| Order | Int32 | What order the apps are to be installed in |
+| Project App ID (KEY) | INTEGER | Unique ID for the apps for the project |
+| Project ID (Foreign Key) | INTEGER | Project name that this app is for |
+| App Name | TEXT | Name of the application that is installed with this command|
+| Install Command | TEXT | Long string of a powershell commands used to download the app |
+| Critical | BOOLEAN | says if its a critical download and nothing else can download while this one is going |
+| Order | INTEGER | What order the apps are to be installed in |
 
 
 # API Endpoints 
 
-Backend 
-| Request Type | Endpoint | What it does | 
-| :-|:-:|:- |
-| POST | device | When a device runs the script inside usb drive |
-| POST | installStep | Adds a install step status with the information |
-| POST | project | Adds a project with only a name parameter and backend generates API token and id |
-| PATCH | status | When a device finishes steps it uses this method to update its status and logs|
-| GET | deviceSummary | Returns devices status |
-| GET | projectIDDevices | Returns all the devices in a project |
-| GET | projects | Returns all projects that are available to view |
-| GET | status | takes in a serial number for the device and finds the time stamps in order and its information in the table | 
+**Backend** 
+| Request Type | Endpoint | What it does |
+|:-|:-|:-|
+| POST | /projects | Create a project (admin only); returns its ID and API key |
+| GET | /projects | List all projects |
+| GET | /projects/{id}/devices | List devices in a project |
+| POST | /devices | Device registers itself; returns its install config |
+| GET | /devices/{serial} | One device's info and summary |
+| POST | /devices/{serial}/steps | Start an install step |
+| PATCH | /devices/{serial}/steps/{step_id} | Update a step's status and upload its log |
+| GET | /devices/{serial}/steps | A device's step history, in order |
+
+# Security (Not all of this is gonna be in the first version) 
+1. Only an admin login should be able to create projects or edit apps. (Not done)
+2. The project API key should only let a device send its own data. (Can be done)
+3. Store the API keys hashed, the same way you'd store passwords. (Done)
+4. With Last Seen column in device table, the dashboard can compare a device's status against the time to detect frozen or failed devices.
+   
