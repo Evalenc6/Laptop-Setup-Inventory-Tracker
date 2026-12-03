@@ -43,9 +43,9 @@ Scripts that will download system/device information and save them to a JSON fil
 **Project**
 | Column | Type | Note |
 | :-|:-:|:- |
-| Project ID (Key) | INTEGER | unique project id generated when created |
-| Project Name  | TEXT | name of the project |
-| API Key (Unique) | TEXT | hashed version of the API key |
+| ID (Key) | INTEGER | unique project id generated when created |
+| Name  | TEXT | name of the project |
+| API Key Hash (Unique) | TEXT | hashed version of the API key |
 
 
 **Install Step** 
@@ -62,20 +62,29 @@ Scripts that will download system/device information and save them to a JSON fil
 **Project App** 
 | Column | Type | Note |
 | :-|:-:|:- |
-| Project App ID (KEY) | INTEGER | Unique ID for the apps for the project |
+| ID (KEY) | INTEGER | Unique ID for the apps for the project |
 | Project ID (Foreign Key) | INTEGER | Project name that this app is for |
-| App Name | TEXT | Name of the application that is installed with this command|
+| App Name (Unique) | TEXT | Name of the application that is installed with this command|
 | Install Command | TEXT | Long string of a powershell commands used to download the app |
 | Critical | BOOLEAN | says if its a critical download and nothing else can download while this one is going |
 | Order | INTEGER | What order the apps are to be installed in |
 
+**Admins**
+| Column | Type | Note |
+| :-|:-:|:- |
+| User | Text | This is the person that the key is handeled by that can add projects and add users to his API | 
+| First Name | Text | Users first name |
+| Last Name | Text | Users last name | 
+| Email | Text | Users email address |
+| API Key Hash | Text | This is the hashed API Key gives access to create projects and more admins |
 
 # API Endpoints 
 
 **Backend** 
+All requests require an Admin API key and adding anything to project needs project API Key
 | Request Type | Endpoint | What it does |
 |:-|:-|:-|
-| POST | /projects | Create a project (admin only); returns its ID and API key |
+| POST | /project | Create a project (admin only); returns its ID and API key |
 | GET | /projects | List all projects |
 | GET | /projects/{id}/devices | List devices in a project |
 | POST | /devices | Device registers itself; returns its install config |
@@ -83,8 +92,12 @@ Scripts that will download system/device information and save them to a JSON fil
 | POST | /devices/{serial}/steps | Start an install step |
 | PATCH | /devices/{serial}/steps/{step_id} | Update a step's status and upload its log |
 | GET | /devices/{serial}/steps | A device's step history, in order |
+| POST | /project/{projectID}/app | Add a app to the project with the command needed to run it | 
+| GET | /projects/{projectID}/apps | Gets all of the apps included in a project in order of critical and step | 
+| GET | /projects/{projectID}/app/{appName} | Gets the apps included in a project | 
+| PATCH | /projects/{projectID}/app/{appName} | Edit a part of the project app configuration| 
 
-# Security (Not all of this is gonna be in the first version) 
+ Security (Not all of this is gonna be in the first version) 
 1. Only an admin login should be able to create projects or edit apps. (Not done)
 2. The project API key should only let a device send its own data. (Can be done)
 3. Store the API keys hashed, the same way you'd store passwords. (Done)

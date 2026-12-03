@@ -42,8 +42,13 @@ try{
         "Other ($ChassisCode)" 
     }
 
+    $serialNumber = $Bios.SerialNumber.Trim()
+    if ($serialNumber -eq "ToBeFilledByO.E.M" -or $serialNumber -eq "SystemSerialNumber" -or $serialNumber -eq "None" ){
+        $serialNumber = (Get-CimInstance Win32_ComputerSystemProduct).UUID
+    }
+
     $device = [ordered]@{
-        SerialNumber   = $Bios.SerialNumber
+        SerialNumber   = $serialNumber
         Manufacturer   = $CompSys.Manufacturer
         Model          = $CompSys.Model
         DeviceType     = $DeviceType
@@ -51,8 +56,7 @@ try{
         WindowsVersion = $DisplayVersion
         BuildNumber    = $OS.BuildNumber
     }
-    $serial = $Bios.SerialNumber.Trim()
-    $outputFile = Join-Path $outputDir "$serial.json"
+    $outputFile = Join-Path $outputDir "$serialNumber.json"
     $device | ConvertTo-Json -Depth 10 | Set-Content -Path $outputFile -Encoding UTF8
 }
 catch{

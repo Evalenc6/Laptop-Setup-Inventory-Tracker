@@ -1,2 +1,5 @@
 **/Scripts/api.env
-*/.venv
+.venv/
+**/Scripts/outputs/
+*.db
+__pycache__/
