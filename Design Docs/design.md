@@ -1,4 +1,4 @@
-# Laptop-Setup-Inventory-Tracker
+# Laptop-Setup-Inventory-Tracker v1
 This project will do something simple, grab device information, upload device info, install required apps, update device status, create an inventory dashboard.
 
 
@@ -112,3 +112,5 @@ All requests require an Admin API key and adding anything to project needs proje
 4. With Last Seen column in device table, the dashboard can compare a device's status against the time to detect frozen or failed devices.
 5. Admins will need to have a login
 6. Admins will have a refresh key and jwt
+
+#ER Diagram of current 
