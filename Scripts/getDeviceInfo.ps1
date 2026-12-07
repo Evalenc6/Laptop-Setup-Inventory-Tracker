@@ -11,50 +11,22 @@ try{
 
     # Query WMI/CIM classes for hardware and OS details
     $Bios = Get-CimInstance -ClassName Win32_BIOS
-    $Chassis = Get-CimInstance -ClassName Win32_SystemEnclosure
     $CompSys = Get-CimInstance -ClassName Win32_ComputerSystem
     $OS = Get-CimInstance -ClassName Win32_OperatingSystem
 
     # Get friendly Windows Display Version (e.g., 22H2, 23H2, 24H2) from Registry
     $DisplayVersion = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
 
-    # Map numeric ChassisTypes to human-readable device types
-    $ChassisMap = @{
-        3  = "Desktop"
-        4  = "Low Profile Desktop"
-        6  = "Mini Tower"
-        7  = "Tower"
-        8  = "Portable"
-        9  = "Laptop"
-        10 = "Notebook"
-        11 = "Hand Held"
-        13 = "All in One"
-        14 = "Sub Notebook"
-        30 = "Tablet"
-        31 = "Convertible"
-        32 = "Detachable"
-    }
-
-    $ChassisCode = $Chassis.ChassisTypes[0]
-    $DeviceType = if ($ChassisMap.ContainsKey([int]$ChassisCode)) { 
-        $ChassisMap[[int]$ChassisCode] 
-    } else { 
-        "Other ($ChassisCode)" 
-    }
-
     $serialNumber = $Bios.SerialNumber.Trim()
-    if ($serialNumber -eq "ToBeFilledByO.E.M" -or $serialNumber -eq "SystemSerialNumber" -or $serialNumber -eq "None" ){
+    if (-not $serialNumber -or $serialNumber -match 'O\.E\.M|System Serial Number|Default string|^0+$'){
         $serialNumber = (Get-CimInstance Win32_ComputerSystemProduct).UUID
     }
 
     $device = [ordered]@{
-        SerialNumber   = $serialNumber
-        Manufacturer   = $CompSys.Manufacturer
-        Model          = $CompSys.Model
-        DeviceType     = $DeviceType
-        WindowsEdition = $OS.Caption
-        WindowsVersion = $DisplayVersion
-        BuildNumber    = $OS.BuildNumber
+        serial_number   = $serialNumber
+        model          = $CompSys.Model
+        windows_version = $DisplayVersion
+        windows_edition = $OS.Caption
     }
     $outputFile = Join-Path $outputDir "$serialNumber.json"
     $device | ConvertTo-Json -Depth 10 | Set-Content -Path $outputFile -Encoding UTF8

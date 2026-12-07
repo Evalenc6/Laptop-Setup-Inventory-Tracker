@@ -1,149 +1,168 @@
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, ConfigDict
 #This file apparently is used to define what the api accepts from the
 #client and what is sends back
 #Models
-class projectModel(BaseModel):
-    id: str
+class ProjectModel(BaseModel):
+    #model config line allows fastapi to turn database rows into JSON to allow project.id in main.py
+    model_config = ConfigDict(from_attributes=True)
+    id: int
     name: str
 
-class projectAppModel(BaseModel):
-    projectID: int
-    appName: str
-    installCommand: str
+class ProjectAppModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    app_name: str
+    install_command: str
     critical: bool
-    order: int
-    
-class deviceModel(BaseModel):
-    serialNumber : str
-    deviceType : str
-    windowsVersion : str
-    projectID : int
-    lastSeen : str
+    install_order: int
 
-class deviceStepModel(BaseModel):
+class PatchProjectApp(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    app_name: str | None = None
+    install_command: str | None = None
+    critical: bool | None = None
+    install_order: int | None = None
+
+class DeviceCreate(BaseModel):
+    serial_number : str
+    model : str
+    windows_version : str
+    windows_edition: str
+    
+class DeviceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    serial_number : str
+    model : str
+    windows_version : str
+    windows_edition: str
+    project_id : int
+    last_seen : str
+
+class DeviceStepModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
-    serialNumber: str
-    appName: str
-    status: str
-    logPath: str
+    serial_number: str
+    app_name: str
+    status: Literal["pending","running","succeeded","failed"]
+    log_path: str | None = None
     timestamp: str
+    
+class AdminCreate(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    password: str
+    
+    
+class AdminPatch(BaseModel):
+    first_name: str | None = None
+    last_name: str | None = None
+
+class AdminPatchPassword(BaseModel):
+    updatedPassword: str
+    oldPassword: str
+    email: str
+    
+class AdminPatchPasswordOut(BaseModel):
+    jwt: str
+    raw_refresh: str
+
+class RefreshToken(BaseModel):
+    email: str
+    refresh: str
+
+class RefreshTokenOut(BaseModel):
+    jwt: str
+    
+class Login(BaseModel):
+    email: str
+    password: str
+    
+class LoginOut(BaseModel):
+    jwt: str
+    raw_refresh: str
+    
+class Logout(BaseModel):
+    email: str
+    raw_refresh: str
     
 #POST /project
 #incoming 
-class postProject(BaseModel):
+class PostProject(BaseModel):
     name: str
-    #API key assigned to admin to get checked in the backend to allow the project to be created or not
-    adminAPIKey: str
 #response 
-class postProjectRes(BaseModel):
+class PostProjectRes(BaseModel):
     id: int
     name: str
     #Sends the unhashed key only once and tells the user to save it since 
     #database will only store its hash
-    apiKey: str
+    api_key: str
     
-#GET /projects
-#incoming: Nothing needs to be sent
-#response 
-    
-class getProjectsRes(BaseModel):
-    #List of project  with their names and ids seperated by ID:...Name:... 
-    projects : list[projectModel] = []
     
 #GET /projects/{id}/devices
-#incoming 
-class getProjectDevices(BaseModel):
-    #Project ID
-    id: str
-
 #response 
-
-class getProjectDevicesRes(BaseModel):
+class GetProjectDevicesRes(BaseModel):
     #List of devices from the project id that was requested
-    projectDevices: list[deviceModel] = []
+    projectDevices: list[DeviceOut] = []
     
 #Post /devices
-#incoming 
-class postDevices(BaseModel): 
-    device: deviceModel
 #response 
-class postDevicesRes(BaseModel):
-    #If it was added successfully or not
-    response: str
+class PostDevicesRes(BaseModel):
+    #If it was added successfully return a install list
+    install_list: list[ProjectAppModel] = []
     
-#GET /devices/{serial}
-#incoming 
-class getDevicesBySerial(BaseModel):
-    serialNum: str
-#response 
-class getDeviceBySerialRes(BaseModel):
-    device: deviceModel
     
 #POST /devices/{serial}/steps
 #incoming 
-class postDeviceSteps(BaseModel):
+class PostDeviceSteps(BaseModel):
     #Device Serial Number
-    serialNum : str
-    appName : str
-    status: str
-    logPath: str
+    app_name : str
+    status: Literal["pending","running","succeeded","failed"]
+    log_path: str | None = None
 #response 
-class postDeviceStepsRes(BaseModel):
-    installStepID: int
+class PostDeviceStepsRes(BaseModel):
+    install_step_id: int
     timestamp: str
     
 #PATCH /devices/{serial}/steps/{step_id}
-#incoming 
-class patchStepID(BaseModel):
-    serial: str
-    stepID: int
-    status: str
-    logPath: str
+#incoming serial and step id are function parameters and dont need to be in the schema
+class PatchStepID(BaseModel):
+    status: Literal["pending","running","succeeded","failed"]
+    log_path: str | None = None
 #response 
-class patchStepIDRes(BaseModel):
-    installStepID: int
+class PatchStepIDRes(BaseModel):
+    install_step_id: int
     timestamp: str
 
 #GET /devices/{serial}/steps
-#incoming 
-class getDeviceSteps(BaseModel):
-    serial: str
 #response 
-class getDeviceStepsRes(BaseModel):
-    steps: list[deviceStepModel] = []
+class GetDeviceStepsRes(BaseModel):
+    steps: list[DeviceStepModel] = []
 
 #POST /project/{projectID}/app
-#incoming
-class postProjectApp(BaseModel):
-    projectID: int
-    projectApp: projectAppModel
 #response
-class postProjectAppRes(BaseModel):
-    projectAppID: int
+class PostProjectAppRes(BaseModel):
+    project_app_id: int
 
 #All apps
 #GET /projects/{projectID}/apps
-#incoming
-class getProjectApps(BaseModel):
-    projectID: int
 #response
-class getProjectAppsRes(BaseModel):
-    apps: list[projectAppModel] = []
+class GetProjectAppsRes(BaseModel):
+    apps: list[ProjectAppModel] = []
     
 #One App
 #GET /projects/{projectID}/app/{appName}
-#incoming
-class getProjectApp(BaseModel):
-    projectID: int
-    appName: str
 #response
-class getProjectAppRes(BaseModel):
-    app: projectAppModel
+class GetProjectAppRes(BaseModel):
+    app: ProjectAppModel
     
 #PATCH /projects/{projectID}/app/{appName}
-#incoming
-class patchProjectApp(BaseModel):
-    app: projectAppModel
 #response
-class patchProjectAppRes(BaseModel):
-    updatedApp: projectAppModel
+class PatchProjectAppRes(BaseModel):
+    updated_app: ProjectAppModel
+    
+#POST | /admin | creates an admin with the credentials of another admin user
+
+#post
+
+#response

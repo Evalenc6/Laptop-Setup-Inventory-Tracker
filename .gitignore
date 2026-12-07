@@ -1,5 +1,7 @@
-**/Scripts/api.env
-.venv/
+**/api/api.env
 **/Scripts/outputs/
+**/Scripts/local_project_key.txt
+**/Scripts/project_key.txt
+.venv/
 *.db
 __pycache__/

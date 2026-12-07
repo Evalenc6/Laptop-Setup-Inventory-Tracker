@@ -35,8 +35,9 @@ Scripts that will download system/device information and save them to a JSON fil
 | Column | Type | Note |
 | :-|:-:|:- |
 | Serial Number (Key) | TEXT | Unique identifier in all devices |
-| Device Type | TEXT | Type of device that is being added (ex. Latitude 5450 or Micro) |
+| Model | TEXT | Type of device that is being added (ex. Latitude 5450 or Micro) |
 | Windows Version  | TEXT| Version of the device incase it needs to update before installing apps |
+| Windows Edition | TEXT | Edition of the windows version | 
 | Project ID (FK) | INTEGER | the device belongs to this project id |
 | Last Seen | TEXT | Reports when the last time a device interacted with the API |  
 
@@ -67,17 +68,18 @@ Scripts that will download system/device information and save them to a JSON fil
 | App Name (Unique) | TEXT | Name of the application that is installed with this command|
 | Install Command | TEXT | Long string of a powershell commands used to download the app |
 | Critical | BOOLEAN | says if its a critical download and nothing else can download while this one is going |
-| Order | INTEGER | What order the apps are to be installed in |
+| Install Order | INTEGER | What order the apps are to be installed in |
 
 **Admins**
 | Column | Type | Note |
 | :-|:-:|:- |
-| User | Text | This is the person that the key is handeled by that can add projects and add users to his API | 
+| ID (Key) | Integer | This is the person that the key is handeled by that can add projects and add users to his API | 
 | First Name | Text | Users first name |
 | Last Name | Text | Users last name | 
-| Email | Text | Users email address |
-| API Key Hash | Text | This is the hashed API Key gives access to create projects and more admins |
-
+| Email (Unique) | Text | Users email address |
+| Password Hash | Text | This is the hashed password that will generate a JWT token that will authorize access to create other admins and projects and update projects. |
+| Refresh Hash | TEXT | The refresh has that is used to refresh jwt, remake a new refresh hash |
+| Expires At | TEXT (ISO-FORMAT) | This will let us know when the refresh token expires |
 # API Endpoints 
 
 **Backend** 
@@ -89,17 +91,24 @@ All requests require an Admin API key and adding anything to project needs proje
 | GET | /projects/{id}/devices | List devices in a project |
 | POST | /devices | Device registers itself; returns its install config |
 | GET | /devices/{serial} | One device's info and summary |
-| POST | /devices/{serial}/steps | Start an install step |
-| PATCH | /devices/{serial}/steps/{step_id} | Update a step's status and upload its log |
+| POST | /devices/{serial}/step | Start an install step |
+| PATCH | /devices/{serial}/step/{step_id} | Update a step's status and upload its log |
 | GET | /devices/{serial}/steps | A device's step history, in order |
 | POST | /project/{projectID}/app | Add a app to the project with the command needed to run it | 
 | GET | /projects/{projectID}/apps | Gets all of the apps included in a project in order of critical and step | 
 | GET | /projects/{projectID}/app/{appName} | Gets the apps included in a project | 
 | PATCH | /projects/{projectID}/app/{appName} | Edit a part of the project app configuration| 
+| POST | /admin | This will create an admin along with jwt and refresh key return refresh key so that the user can save as SameSite=Strict and httponly |
+| PATCH | /admin | This will update admins first name or last name | 
+| PATCH | /admin/password | This will update the users password as long as they send their password with the request | 
+| POST | /token/refresh | This will refresh the jwt with the refresh token that is stored |
+| POST | /login | This will log user in if email and password match in the backend it will also generate a new refresh token and jwt | 
+| POST | /logout | This will invalidate the refresh token |
 
  Security (Not all of this is gonna be in the first version) 
 1. Only an admin login should be able to create projects or edit apps. (Not done)
 2. The project API key should only let a device send its own data. (Can be done)
-3. Store the API keys hashed, the same way you'd store passwords. (Done)
+3. Store the API keys hashed, the same way you'd store passwords Using HMAC-SHA256. (Can be done)
 4. With Last Seen column in device table, the dashboard can compare a device's status against the time to detect frozen or failed devices.
-   
+5. Admins will need to have a login
+6. Admins will have a refresh key and jwt
