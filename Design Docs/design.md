@@ -113,4 +113,25 @@ All requests require an Admin API key and adding anything to project needs proje
 5. Admins will need to have a login
 6. Admins will have a refresh key and jwt
 
-#ER Diagram of current 
+# ER Diagram of current 
+
+# API Tests - using this to order the tests
+| Endpoint | What to do to test | Prior reqs | 
+| :- | :-: | :- | 
+| POST/project | | |
+| GET/projects | | |
+| GET/projects/{id}/devices | | |
+| POST/devices | | |
+| GET/devices/{serial} | | |
+| POST/devices/{serial}/step | | |
+| PATCH/devices/{serial}/step/{step_id} | | |
+| GET/devices/{serial}/steps | | |
+| POST/project/{projectID}/app | | |
+| GET/projects/{projectID}/apps | | |
+| GET/projects/{projectID}/app/{appName} | | |
+| PATCH/projects/{projectID}/app/{appName} | | |
+| POST/admin | | |
+| PATCH/admin/password | | |
+| POST/token/refresh | | |
+| POST/login | | |
+| POST/logout | | |
