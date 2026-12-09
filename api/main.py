@@ -1,104 +1,16 @@
 #API and SQLite imports
 from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import APIKeyHeader
 from sqlalchemy.orm import Session
 from database import engine, get_db
-from typing import Annotated
 import models, schemas
-from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
-#hashing imports
-import hmac, hashlib, secrets, os
-from dotenv import load_dotenv
-from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
-
-#JWT authentication
-import jwt
-
-#Pepper
-load_dotenv(Path(__file__).parent / "api.env")
-SERVER_PEPPER = os.getenv("API_KEY_PEPPER")
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-
-if not SERVER_PEPPER:
-    raise RuntimeError("API_KEY_PEPPER missing")
-elif not JWT_SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY missing")
-
+from security import (gen_key,hash_api_key,hash_refresh_token,hash_admin_passwd
+                      ,genAdminJWT,verify_admin_jwt,verify_admin_password
+                      ,verify_project_key)
 #models created in SQLite
 models.Base.metadata.create_all(bind=engine)
 
-#API Key Headers
-admin_api_key_header = APIKeyHeader(name ="Admin-API-Key")
-project_api_key_header = APIKeyHeader(name="Project-API-Key")
-refresh_token_header = APIKeyHeader(name="Refresh-Token")
-
-#password hasher
-ph = PasswordHasher()
-
-def gen_key() -> str:
-    apiKey= secrets.token_urlsafe(32)
-    return apiKey
-
-#Generate API Key with a pepper
-def hash_api_key(rawAPIKey: str) -> str:
-    
-    return hmac.new(
-        key=SERVER_PEPPER.encode(),
-        msg=rawAPIKey.encode("utf-8"),
-        digestmod=hashlib.sha256
-    ).hexdigest()
-
-#Generate Refresh Token with pepper
-def hash_refresh_token(rawRefresh: str) ->str:
-    return hmac.new(
-        key=JWT_SECRET_KEY.encode(),
-        msg=rawRefresh.encode("utf-8"),
-        digestmod=hashlib.sha256
-    ).hexdigest()
-
-
-#Changing this to JWT check is better since its everywhere in script
-def verify_admin_jwt(sent_jwt: Annotated[str, Depends(admin_api_key_header)]):
-    #jwt.decode will check if its expired or invalid signature 
-    try:
-        decodedJWT = jwt.decode(sent_jwt, JWT_SECRET_KEY, algorithms=["HS256"])
-        return decodedJWT.get("sub")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid Token")
-     
-def verify_project_key(apiKey: Annotated[str, Depends(project_api_key_header)], db:Session = Depends(get_db)) -> int:
-    hashAPIKey = hash_api_key(apiKey)
-    project = db.query(models.Project).filter(hashAPIKey == models.Project.api_key_hash).first()
-    if not project:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid API Key"
-        )
-        
-    return project.id
-
-    
-#Creating admin JWT, we will send in sub, expiration will be 60 minutes after
-#Sub will be firstnamelastname_email for now role will always be admin
-def genAdminJWT(userID: str, role:str = "admin") -> str:
-    now = datetime.now(timezone.utc)
-    payload ={
-        "sub": userID,
-        "role": role,
-        "iat": now,
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=60)
-    }
-    
-    token = jwt.encode(payload, JWT_SECRET_KEY, algorithm="HS256")
-    return token
-
-#Generate admin password hash use a slow password hash like Argon2  
-def hash_admin_passwd(password: str) -> str:
-    password_hash = ph.hash(password)
-    return password_hash
 
 #Starting api
 app = FastAPI()
@@ -176,6 +88,13 @@ def postDevicesSteps(deviceStep: schemas.PostDeviceSteps, serial_number: str, db
     device = db.query(models.Device).filter(models.Device.serial_number == serial_number).first()
     if not device or device.project_id != project_id:
         raise HTTPException(status_code=404, detail="Device not found")
+    project = db.query(models.Project_App).filter(project_id == models.Project_App.project_id).first()
+    #We also need to check if the app_name is part of that project just to make sure 
+    #Its not starting something it shouldn't be.
+    if not (db.query(models.Project_App)
+            .filter(project_id == models.Project_App.project_id, deviceStep.app_name == models.Project_App.app_name)
+            .first()):
+        raise HTTPException(status_code=401, detail="Project doesn't have that app")
     
     now = datetime.now(timezone.utc).isoformat()
     #update that the device last seen
@@ -342,10 +261,9 @@ def patchAdminPassword(updatedAdmin: schemas.AdminPatchPassword, db:Session=Depe
     if not matchingAdmin:
         raise HTTPException(status_code=401, detail="Admin doesn't exist")
     
-    try: 
-        ph.verify(matchingAdmin.password_hash, updatedAdmin.oldPassword)
-    except:
-        raise HTTPException(status_code=401, detail="Incorrect Password")
+    if not (verify_admin_password(matchingAdmin.password_hash,updatedAdmin.oldPassword)):
+        raise HTTPException(status_code=401, detail="Incorrect Password")  
+
     
     matchingAdmin.password_hash = hash_admin_passwd(updatedAdmin.updatedPassword)
 
@@ -385,13 +303,11 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
 @app.post("/login", response_model=schemas.LoginOut)
 def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
     matchingAdmin = (db.query(models.Admins)
-                     .filter(login.email == models.Admins.email)).first()
+                     .filter(login.email.strip().lower() == models.Admins.email)).first()
     
-    try:
-        ph.verify(matchingAdmin.password_hash, login.password)
-    except:
-        raise HTTPException(status=401, detail="Email or password didn't match")  
-      
+    if not (verify_admin_password(matchingAdmin.password_hash,login.password)):
+        raise HTTPException(status_code=401, detail="Email or password didn't match")  
+
     jwt = genAdminJWT(matchingAdmin.id)
     raw_refresh = gen_key()
     refreshHash = hash_refresh_token(raw_refresh)

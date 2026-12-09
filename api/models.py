@@ -47,7 +47,7 @@ class Admins(Base):
     first_name = Column(Text)
     last_name = Column(Text)
     email = Column(Text, unique=True)
-    password_hash = Column(Text, unique=True)
+    password_hash = Column(Text)
     refresh_hash = Column(Text, nullable=True)     
     expires_at = Column(Text, nullable=True) 
     

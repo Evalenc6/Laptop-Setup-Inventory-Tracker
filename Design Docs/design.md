@@ -115,23 +115,27 @@ All requests require an Admin API key and adding anything to project needs proje
 
 # ER Diagram of current 
 
-# API Tests - using this to order the tests
+# Basic API Tests - using this to order the tests
 | Endpoint | What to do to test | Prior reqs | 
 | :- | :-: | :- | 
-| POST/project | | |
-| GET/projects | | |
-| GET/projects/{id}/devices | | |
-| POST/devices | | |
-| GET/devices/{serial} | | |
-| POST/devices/{serial}/step | | |
-| PATCH/devices/{serial}/step/{step_id} | | |
-| GET/devices/{serial}/steps | | |
-| POST/project/{projectID}/app | | |
-| GET/projects/{projectID}/apps | | |
-| GET/projects/{projectID}/app/{appName} | | |
-| PATCH/projects/{projectID}/app/{appName} | | |
-| POST/admin | | |
-| PATCH/admin/password | | |
-| POST/token/refresh | | |
-| POST/login | | |
-| POST/logout | | |
+| POST/project (Works)| Run endpoint with admin JWT and Name for project | admin jwt |
+| GET/projects (Works)| Run endpoint with admin JWT | admin jwt |
+| GET/projects/{id}/devices (Works) | Run endpoint with admin JWT | admin jwt|
+| POST/devices (Works) | Run the ednpoint with project api key | project api key |
+| GET/devices/{serial} (Works) | Run endpoint with admin jwt | admin jwt |
+| POST/devices/{serial}/step (Works)| Run endpoint with project api key | device added to project and project api key |
+| PATCH/devices/{serial}/step/{step_id} (Works)| Run endpoint with project api key | step created and step_id saved |
+| GET/devices/{serial}/steps (Works)| Run endpoint with admin jwt | add device to project |
+| POST/project/{projectID}/app (Works)| Run endpoint with admin jwt | project already made|
+| GET/projects/{projectID}/apps (Works)| Run endpoint with admin jwt | should run with and without apps |
+| GET/projects/{projectID}/app/{appName} (Works)| Run endpoint with admin jwt and new app components | project made and app made |
+| PATCH/projects/{projectID}/app/{appName} (Works)| Run endpoint with admin jwt and app updated components | project made and app made |
+| POST/admin (Works)| Run endpoint with admin jwt | admin made |
+| PATCH/admin/password (Works)| Run endpoint with jwt and password | admin made and login |
+| POST/token/refresh (Works)| Run endpoint with refresh token | admin made and jwt saved when logged in |
+| POST/login (Works) | Run endpoint with username password | admin made |
+| POST/logout (Works)| Run endpoint with email and refresh token | admin made |
+
+Once we check if all work nomally we will go through scenarios to test each case
+
+# Unique Test Cases
