@@ -138,4 +138,12 @@ All requests require an Admin API key and adding anything to project needs proje
 
 Once we check if all work nomally we will go through scenarios to test each case
 
-# Unique Test Cases
+# Unique Test Cases gonna create a TestClient with pytest
+- Project A's key trying to add or update steps for a device in project B
+- A device updating another device's step
+- Your new check: a step for an app that isn't in the project
+- Creating the same project twice (expect 409)
+- Logging out, then trying to use that refresh token (expect 401)
+- Logging in with the same email in different capitalization
+- An expired refresh token
+- An exipred JWT

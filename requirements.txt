@@ -3,3 +3,4 @@ sqlalchemy==2.1.9
 python-dotenv==1.2.4
 pyjwt==2.15.1
 argon2-cffi==25.1.0
+pytest==9.2.0

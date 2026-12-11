@@ -36,6 +36,6 @@ def bootstrap_admin():
         db.add(new_admin)
         db.commit()
         print(f"Successfully created admin: {admin_email}")
-        
+
 if __name__ == "__main__":
     bootstrap_admin()
