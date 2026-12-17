@@ -53,4 +53,4 @@ def admin_headers(admin_login):
 def project_key(client, admin_headers):
     r = client.post("/projects", json={"name": "Library"}, headers=admin_headers)
     assert r.status_code == 201
-    return r.json()["api_key"]
+    return r.json()

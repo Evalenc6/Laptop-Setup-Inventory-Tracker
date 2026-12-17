@@ -41,11 +41,11 @@ def getProjects(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     #Since the response model is project model it only sends id and name back
     return db.query(models.Project).offset(skip).limit(limit).all()
 
-#GET | /projects/{project_id}/devices
-@app.get("/projects/{project_id}/devices", response_model=list[schemas.DeviceOut], dependencies=[Depends(verify_admin_jwt)])
-def getProjectDevices(project_id: int, skip: int=0, limit: int=100, db:Session=Depends(get_db)):
+#GET | /projects/{projectID}/devices
+@app.get("/projects/{projectID}/devices", response_model=list[schemas.DeviceOut], dependencies=[Depends(verify_admin_jwt)])
+def getProjectDevices(projectID: int, skip: int=0, limit: int=100, db:Session=Depends(get_db)):
     return (db.query(models.Device)
-            .filter(project_id==models.Device.project_id)
+            .filter(projectID==models.Device.project_id)
             .offset(skip).limit(limit).all())
 
 #POST | /devices 
