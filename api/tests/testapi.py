@@ -94,19 +94,90 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                                "windows_edition": "Microsoft Windows 11 Pro",
                                "project_id": 1,
                                "last_seen": last_seen}}
+    
     #Post Device Step
+    response = client.post(f"/devices/{serial_number}/step", 
+                          headers={"Project-API-Key": api_key},
+                          json={
+                              "app_name": "Chrome",
+                              "status": 'running',
+                              "log_path": "C:/sys32/logpath/Chrome"
+                          })
+    
+    assert response == 200
+    timestamp = response["timestamp"]
+    assert response.json() == {"install_step_id": 1, "timestamp": timestamp}
+    step_id = response["install_step_id"]
     
     #Patch Device Step by Step_ID
+    response = client.patch(f"/devices/{serial_number}/steps/{step_id}",
+                            headers={"Project-API-Key": api_key},
+                            json={
+                                "status": "succeeded",
+                            })
+    
+    assert response == 200
+    timestamp = response["timestamp"]
+    assert response.json == {"install_step_id": 1, "timestamp": timestamp}
     
     #Get devices steps by serial
+    response = client.get(f"/devices/{serial_number}/steps",
+                            headers={"Authorization": f"Bearer: {jwt}"})
+    
+    assert response == 200
+    assert response.json == {{"id": 1,
+                              "serial_number": serial_number,
+                              "app_name": "Chrome",
+                              "status": "succeeded",
+                              "log_path": "C:/sys32/logpath/Chrome",
+                              "timestamp": timestamp}}
     
     #Post admin
+    response = client.post(f"/admin",
+                           headers={"Authorization": f"Bearer: {jwt}"},
+                           json={"first_name": "test",
+                                 "last_name": "admin2",
+                                 "email": "testadmin2@example.com",
+                                 "password": "adminadmin2"})
+    
+    assert response == 200
     
     #Patch admin password
+    response = client.patch("/admin/password",
+                            headers={"Authorization": f"Bearer {jwt}"},
+                            json={"updatedPassword":"newadminpassword",
+                                  "oldPassword": "adminadmin",
+                                  "email": "testadmin@example.com"})
+    
+    assert response == 200
     
     #Post refresh jwt with refresh
+    response = client.post(f"/token/refresh",
+                           json={"email": "testadmin@example.com",
+                                 "refresh": raw_refresh})
+    
+    assert response == 200
+    #This just checks that the jwt did get returned I believe
+    assert response["jwt"]
     
     #Logout
+    response = client.post("/logout",
+                           json={"email": "testadmin@example.com",
+                                 "raw_refresh": raw_refresh})
+    
+    assert response == 200
+    
+    #Check second admin exists
+    response = client.post("/login",
+                           json = {"email": "testadmin2@example.com",
+                                   "password": "adminadmin2"})
+    
+    assert response == 200
+    #Check that patch admin password updated
+    response = client.post("/login",
+                           json ={"email": "testadmin@example.com",
+                                  "password": "newadminpassword"})
+    assert response == 200
 #Unique Test Cases 
 
 #Project A's key trying to add or update steps for a device in project B
