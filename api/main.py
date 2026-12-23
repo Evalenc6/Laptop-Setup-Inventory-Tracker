@@ -88,7 +88,6 @@ def postDevicesSteps(deviceStep: schemas.PostDeviceSteps, serial_number: str, db
     device = db.query(models.Device).filter(models.Device.serial_number == serial_number).first()
     if not device or device.project_id != project_id:
         raise HTTPException(status_code=404, detail="Device not found")
-    project = db.query(models.Project_App).filter(project_id == models.Project_App.project_id).first()
     #We also need to check if the app_name is part of that project just to make sure 
     #Its not starting something it shouldn't be.
     if not (db.query(models.Project_App)
@@ -114,7 +113,7 @@ def patchDeviceStepByStepID(serial_number: str, step_id: int, patchStep: schemas
 
     device = db.query(models.Device).filter(serial_number == models.Device.serial_number).first()
     if not device or device.project_id != project_id:
-        raise HTTPException(status_code=404, detail="Device not found")
+        raise HTTPException(status_code=404, detail="Device is part of Project ID:"+device.project_id)
     
     device.last_seen = now
 
