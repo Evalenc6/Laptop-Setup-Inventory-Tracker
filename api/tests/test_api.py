@@ -1,4 +1,3 @@
-from createadmin import test_bootstrap_admin
 from fastapi.testclient import TestClient
 #Basic API Test
 #Create user, login (store JWT and Refresh), post project (save api key),
@@ -18,7 +17,7 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
     #Get project
     response = client.get("/projects", headers={"Authorization": f"Bearer {jwt}"})
     assert response.status_code == 200
-    assert response.json() == {{"id": 1, "name": "library"}}
+    assert response.json() == [{"id": 1, "name": "library"}]
 
     #Post Project App
     response = client.post(f"/projects/{projectID}/app",
@@ -65,10 +64,10 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                            headers={"Project-API-Key": api_key})
     
     assert response.status_code == 200
-    assert response.json() == {{"app_name": "Chrome",
+    assert response.json() == [{"app_name": "Chrome",
                                 "install_command": "winget install Google.Chrome",
                                 "critical": True,
-                                "install_order": 1}}
+                                "install_order": 1}]
     serial_number = "SL2343"
     
     #Get Device By Serial
@@ -88,12 +87,12 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                           headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
-    assert response.json() == {{"serial_number":  "SL2343",
+    assert response.json() == [{"serial_number":  "SL2343",
                                "model": "Latitude 5450",
                                "windows_version": "24H2",
                                "windows_edition": "Microsoft Windows 11 Pro",
                                "project_id": 1,
-                               "last_seen": last_seen}}
+                               "last_seen": last_seen}]
     
     #Post Device Step
     response = client.post(f"/devices/{serial_number}/step", 
@@ -125,12 +124,12 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                             headers={"Authorization": f"Bearer: {jwt}"})
     
     assert response.status_code == 200
-    assert response.json == {{"id": 1,
+    assert response.json == [{"id": 1,
                               "serial_number": serial_number,
                               "app_name": "Chrome",
                               "status": "succeeded",
                               "log_path": "C:/sys32/logpath/Chrome",
-                              "timestamp": timestamp}}
+                              "timestamp": timestamp}]
     
     #Post admin
     response = client.post(f"/admin",
@@ -181,7 +180,7 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
 #Unique Test Cases 
 
 #Project A's key trying to add or update steps for a device in project B
-def TwoProjectsEditingEachOther(client: TestClient, admin_login, project_post):
+def test_devicemismatch(client: TestClient, admin_login, project_post):
     #Login and post project were ran from the headers already 
     #Refresh and jwt in admin_login and project key is the project key
     #testadmin@example.com, adminadmin, library
@@ -222,10 +221,10 @@ def TwoProjectsEditingEachOther(client: TestClient, admin_login, project_post):
                            headers={"Project-API-Key": apiKeyB})
     
     assert response.status_code == 200
-    assert response.json() == {{"app_name": appName,
+    assert response.json() == [{"app_name": appName,
                                 "install_command": "winget install Google.Chrome",
                                 "critical": True,
-                                "install_order": 1}}
+                                "install_order": 1}]
     #Post the step
     response = client.post(f"/devices/{serial_number}/step", 
                               headers={"Project-API-Key": apiKeyB},
@@ -250,9 +249,8 @@ def TwoProjectsEditingEachOther(client: TestClient, admin_login, project_post):
     assert response.status_code == 404
     
 #A device updating another device's step
-def updatingAnotherDeviceStep(client: TestClient, admin_login, project_post):
+def test_updatingAnotherDeviceStep(client: TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
-    raw_refresh = admin_login["raw_refresh"]
     projectID = project_post["id"]
     api_key = project_post["api_key"]
     
@@ -278,10 +276,10 @@ def updatingAnotherDeviceStep(client: TestClient, admin_login, project_post):
                            headers={"Project-API-Key": api_key})
 
     assert response.status_code == 200
-    assert response.json() == {{"app_name": appName,
+    assert response.json() == [{"app_name": appName,
                                 "install_command": "winget install Google.Chrome",
                                 "critical": True,
-                                "install_order": 1}}
+                                "install_order": 1}]
     
     #Create another device under project
     serial_number2 = "SL2344"
@@ -293,10 +291,10 @@ def updatingAnotherDeviceStep(client: TestClient, admin_login, project_post):
                                "windows_edition": "Microsoft Windows 11 Pro"},
                            headers={"Project-API-Key": api_key})
     assert response.status_code == 200
-    assert response.json() == {{"app_name": appName,
+    assert response.json() == [{"app_name": appName,
                                 "install_command": "winget install Google.Chrome",
                                 "critical": True,
-                                "install_order": 1}}
+                                "install_order": 1}]
     
     #Post the step
     response = client.post(f"/devices/{serial_number}/step", 
@@ -333,7 +331,7 @@ def updatingAnotherDeviceStep(client: TestClient, admin_login, project_post):
     
     
 #A step for an app that isn't in the project
-def projectStepMismatch(client: TestClient, admin_login, project_post):
+def test_projectStepMismatch(client: TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     api_key = project_post["api_key"]
     projectID = project_post["id"]
@@ -361,10 +359,10 @@ def projectStepMismatch(client: TestClient, admin_login, project_post):
                             headers={"Project-API-Key": api_key})
     
     assert response.status_code == 200
-    assert response.json() == {{"app_name": appName,
+    assert response.json() == [{"app_name": appName,
                                 "install_command": "winget install Google.Chrome",
                                 "critical": True,
-                                "install_order": 1}}
+                                "install_order": 1}]
     
     #Creating a device step with a project that doesn't contain that app
     response = client.post(f"/devices/{serial_number}/step", 
@@ -377,7 +375,7 @@ def projectStepMismatch(client: TestClient, admin_login, project_post):
     
     assert response.status_code == 401
 #Creating the same project twice (expect 409)
-def duplicateProject(client:TestClient, admin_login, project_post):
+def test_duplicateProject(client:TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     
     response = client.post("/projects",
@@ -387,11 +385,8 @@ def duplicateProject(client:TestClient, admin_login, project_post):
     assert response.status_code == 409
     
 #Logging in with the same email different capitalization
-def capitalEmails(client: TestClient, admin_login, project_post):
-    jwt = admin_login["jwt"]
+def test_capitalEmails(client: TestClient, admin_login, project_post):
     raw_refresh = admin_login["raw_refresh"]
-    projectID = project_post["id"]
-    api_key = project_post["api_key"]
     #Logout user 
     response = client.post("/logout",
                            json={"email": "testadmin@example.com",
@@ -406,21 +401,21 @@ def capitalEmails(client: TestClient, admin_login, project_post):
     assert response.status_code == 200
     
 #An expired refresh token
-def expiredRefreshToken(client: TestClient, admin_login, project_post):
+def test_expiredRefreshToken(client: TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     raw_refresh = admin_login["raw_refresh"]
     projectID = project_post["id"]
     api_key = project_post["api_key"]
     
 #An expired JWT
-def expiredJWT(client: TestClient, admin_login, project_post):
+def test_expiredJWT(client: TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     raw_refresh = admin_login["raw_refresh"]
     projectID = project_post["id"]
     api_key = project_post["api_key"]
     
 #Logging out, then trying to use that refresh token (expect 401)
-def loggedOutRefresh(client: TestClient, admin_login, project_post):
+def test_loggedOutRefresh(client: TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     raw_refresh = admin_login["raw_refresh"]
     projectID = project_post["id"]
