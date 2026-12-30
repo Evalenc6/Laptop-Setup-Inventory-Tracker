@@ -9,31 +9,32 @@ from fastapi.testclient import TestClient
 def test_basic_flow(client: TestClient, admin_login, project_post):
     #Login and post project were ran from the headers already 
     #Refresh and jwt in admin_login and project key is the project key
-    #testadmin@example.com, adminadmin, library
+    #testadmin@example.com, adminadmin, Library
     jwt = admin_login["jwt"]
     raw_refresh = admin_login["raw_refresh"]
+    print(raw_refresh)
     projectID = project_post["id"]
     api_key = project_post["api_key"]
     #Get project
     response = client.get("/projects", headers={"Authorization": f"Bearer {jwt}"})
     assert response.status_code == 200
-    assert response.json() == [{"id": 1, "name": "library"}]
+    assert response.json() == [{"id": 1, "name": "Library"}]
 
     #Post Project App
     response = client.post(f"/projects/{projectID}/app",
-                           json={"app_name": "chrome", "install_command": "winget install Google.Chrome",
+                           json={"app_name": "Chrome", "install_command": "winget install Google.Chrome",
                                  "critical": True,"install_order": 1},
                            headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
     assert response.json() == {"project_app_id": 1}
     
-    appName = "chrome"
+    appName = "Chrome"
     
     #Get Project App
     response = client.get(f"/projects/{projectID}/app/{appName}", headers={"Authorization": f"Bearer {jwt}"})
     assert response.status_code == 200
-    assert response.json() == {"app_name": "chrome", "install_command": "winget install Google.Chrome",
+    assert response.json() == {"app_name": "Chrome", "install_command": "winget install Google.Chrome",
                                "critical": True, "install_order": 1}
     
     #Patch Project App
@@ -43,16 +44,16 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
     
     assert response.status_code == 200
     assert response.json() == {"app_name": "Chrome", "install_command": "winget install Google.Chrome",
-                              "critical": True, "isntall_order": 1}
+                              "critical": True, "install_order": 1}
     
     #Get Project Apps
     response = client.get(f"/projects/{projectID}/apps", headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
-    assert response.json() == { 
+    assert response.json() == [ 
                                {"app_name": "Chrome", "install_command": "winget install Google.Chrome",
-                              "critical": True, "isntall_order": 1 }
-                               }
+                              "critical": True, "install_order": 1 }
+                                ]
     
     #Post Device
     response = client.post("/devices",
@@ -73,7 +74,7 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
     #Get Device By Serial
     response = client.get(f"/devices/{serial_number}",
                           headers={"Authorization": f"Bearer {jwt}"})
-    last_seen = response["last_seen"]
+    last_seen = response.json()["last_seen"]
     assert response.status_code == 200
     assert response.json() == {"serial_number":  "SL2343",
                                "model": "Latitude 5450",
@@ -104,9 +105,9 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                           })
     
     assert response.status_code == 200
-    timestamp = response["timestamp"]
+    timestamp = response.json()["timestamp"]
     assert response.json() == {"install_step_id": 1, "timestamp": timestamp}
-    step_id = response["install_step_id"]
+    step_id = response.json()["install_step_id"]
     
     #Patch Device Step by Step_ID
     response = client.patch(f"/devices/{serial_number}/steps/{step_id}",
@@ -116,15 +117,15 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                             })
     
     assert response.status_code == 200
-    timestamp = response["timestamp"]
-    assert response.json == {"install_step_id": 1, "timestamp": timestamp}
+    timestamp = response.json()["timestamp"]
+    assert response.json() == {"install_step_id": 1, "timestamp": str(timestamp)}
     
     #Get devices steps by serial
     response = client.get(f"/devices/{serial_number}/steps",
-                            headers={"Authorization": f"Bearer: {jwt}"})
-    
+                            headers={"Authorization": f"Bearer {jwt}"})
+
     assert response.status_code == 200
-    assert response.json == [{"id": 1,
+    assert response.json() == [{"id": 1,
                               "serial_number": serial_number,
                               "app_name": "Chrome",
                               "status": "succeeded",
@@ -133,12 +134,11 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
     
     #Post admin
     response = client.post(f"/admin",
-                           headers={"Authorization": f"Bearer: {jwt}"},
+                           headers={"Authorization": f"Bearer {jwt}"},
                            json={"first_name": "test",
                                  "last_name": "admin2",
                                  "email": "testadmin2@example.com",
                                  "password": "adminadmin2"})
-    
     assert response.status_code == 200
     
     #Patch admin password
@@ -149,15 +149,15 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
                                   "email": "testadmin@example.com"})
     
     assert response.status_code == 200
-    
+    raw_refresh = response.json()["raw_refresh"]
     #Post refresh jwt with refresh
     response = client.post(f"/token/refresh",
                            json={"email": "testadmin@example.com",
                                  "refresh": raw_refresh})
-    
+
     assert response.status_code == 200
     #This just checks that the jwt did get returned I believe
-    assert response["jwt"]
+    assert response.json()["jwt"]
     
     #Logout
     response = client.post("/logout",
@@ -190,25 +190,25 @@ def test_devicemismatch(client: TestClient, admin_login, project_post):
     secondProjectName = "logistics"
     #Create another project with admin login 
     response = client.post("/projects",
-                           headers={"Authorization": f"Bearer: {jwt}"},
+                           headers={"Authorization": f"Bearer {jwt}"},
                            json={"name": secondProjectName})
     
-    assert response.status_code == 200
-    apiKeyB = response["api_key"]
-    assert response.json == {"id": 2,
+    assert response.status_code == 201
+    apiKeyB = response.json()["api_key"]
+    assert response.json() == {"id": 2,
                              "name": "logistics",
                              "api_key": apiKeyB}
     projectIDB = 2
     #Post a Project App
     response = client.post(f"/projects/{projectIDB}/app",
-                           json={"app_name": "chrome", "install_command": "winget install Google.Chrome",
+                           json={"app_name": "Chrome", "install_command": "winget install Google.Chrome",
                                  "critical": True,"install_order": 1},
                            headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
     assert response.json() == {"project_app_id": 1}
     
-    appName = "chrome"
+    appName = "Chrome"
     
     #Create a device under project B
     serial_number = "SL2343"
@@ -235,9 +235,9 @@ def test_devicemismatch(client: TestClient, admin_login, project_post):
                               })
     
     assert response.status_code == 200
-    timestamp = response["timestamp"]
+    timestamp = response.json()["timestamp"]
     assert response.json() == {"install_step_id": 1, "timestamp": timestamp}
-    step_id = response["install_step_id"]
+    step_id = response.json()["install_step_id"]
 
     #API Key shouldn't allow a different api key update the device 
     response = client.patch(f"/devices/{serial_number}/steps/{step_id}",
@@ -256,14 +256,14 @@ def test_updatingAnotherDeviceStep(client: TestClient, admin_login, project_post
     
     #Post a Project App
     response = client.post(f"/projects/{projectID}/app",
-                           json={"app_name": "chrome", "install_command": "winget install Google.Chrome",
+                           json={"app_name": "Chrome", "install_command": "winget install Google.Chrome",
                                  "critical": True,"install_order": 1},
                            headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
     assert response.json() == {"project_app_id": 1}
     
-    appName = "chrome"
+    appName = "Chrome"
     
     #Create a device under project
     serial_number = "SL2343"
@@ -306,9 +306,9 @@ def test_updatingAnotherDeviceStep(client: TestClient, admin_login, project_post
                               })
     
     assert response.status_code == 200
-    timestamp = response["timestamp"]
+    timestamp = response.json()["timestamp"]
     assert response.json() == {"install_step_id": 1, "timestamp": timestamp}
-    step_id1 = response["install_step_id"]
+    step_id1 = response.json()["install_step_id"]
 
     #Update another devices step
     response = client.patch(f"/devices/{serial_number2}/steps/{step_id1}",
@@ -339,14 +339,14 @@ def test_projectStepMismatch(client: TestClient, admin_login, project_post):
 
     #Post a Project App
     response = client.post(f"/projects/{projectID}/app",
-                           json={"app_name": "chrome", "install_command": "winget install Google.Chrome",
+                           json={"app_name": "Chrome", "install_command": "winget install Google.Chrome",
                                  "critical": True,"install_order": 1},
                            headers={"Authorization": f"Bearer {jwt}"})
     
     assert response.status_code == 200
     assert response.json() == {"project_app_id": 1}
     
-    appName = "chrome"
+    appName = "Chrome"
 
     #Create a device under project
     serial_number = "SL2343"
@@ -368,7 +368,7 @@ def test_projectStepMismatch(client: TestClient, admin_login, project_post):
     response = client.post(f"/devices/{serial_number}/step", 
                           headers={"Project-API-Key": api_key},
                           json={
-                              "app_name": "Chrome",
+                              "app_name": "Microsoft Teams",
                               "status": 'running',
                               "log_path": "C:/sys32/logpath/Chrome"
                           })
@@ -379,8 +379,8 @@ def test_duplicateProject(client:TestClient, admin_login, project_post):
     jwt = admin_login["jwt"]
     
     response = client.post("/projects",
-                        headers={"Authorization": f"Bearer: {jwt}"},
-                        json={"name": "library"})
+                        headers={"Authorization": f"Bearer {jwt}"},
+                        json={"name": "Library"})
     
     assert response.status_code == 409
     

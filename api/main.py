@@ -1,4 +1,6 @@
 #API and SQLite imports
+import hmac
+
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from database import engine, get_db
@@ -113,7 +115,7 @@ def patchDeviceStepByStepID(serial_number: str, step_id: int, patchStep: schemas
 
     device = db.query(models.Device).filter(serial_number == models.Device.serial_number).first()
     if not device or device.project_id != project_id:
-        raise HTTPException(status_code=404, detail="Device is part of Project ID:"+device.project_id)
+        raise HTTPException(status_code=404, detail="Device is part of Project ID:"+str(device.project_id))
     
     device.last_seen = now
 
@@ -283,7 +285,7 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
         raise HTTPException(status_code=401, detail="Admin doesn't exist")
 
     hashRefresh = hash_refresh_token(admin.refresh)
-    if matchingAdmin.refresh_hash != hashRefresh:
+    if not hmac.compare_digest(matchingAdmin.refresh_hash, hashRefresh):
         raise HTTPException(status_code= 401, detail="Incorrect Refresh")
     
     #What if refresh is expired we should log them out
@@ -312,7 +314,7 @@ def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
     refreshHash = hash_refresh_token(raw_refresh)
 
     matchingAdmin.refresh_hash = refreshHash
-    matchingAdmin.expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    matchingAdmin.expires_at = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
     
     db.commit()
     return {"jwt": jwt, "raw_refresh": raw_refresh}
