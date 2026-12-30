@@ -1,4 +1,9 @@
 from fastapi.testclient import TestClient
+import jwt
+from datetime import datetime, timezone, timedelta
+import models
+from security import JWT_SECRET_KEY
+
 #Basic API Test
 #Create user, login (store JWT and Refresh), post project (save api key),
 # get project, post project app, get project app, patch project app
@@ -401,23 +406,44 @@ def test_capitalEmails(client: TestClient, admin_login, project_post):
     assert response.status_code == 200
     
 #An expired refresh token
-def test_expiredRefreshToken(client: TestClient, admin_login, project_post):
-    jwt = admin_login["jwt"]
-    raw_refresh = admin_login["raw_refresh"]
-    projectID = project_post["id"]
-    api_key = project_post["api_key"]
+def test_expiredRefreshToken(client: TestClient, admin_login, db_session):
+    #
+    email = "testadmin@example.com"
+    admin = db_session.query(models.Admins).filter(models.Admins.email == email).first()
+    admin.expires_at = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    db_session.commit()    
+    
+    response = client.post("/token/refresh",
+                           json={"email": email,
+                                 "refresh": admin_login["raw_refresh"]})
+    
+    assert response.status_code == 401
     
 #An expired JWT
-def test_expiredJWT(client: TestClient, admin_login, project_post):
-    jwt = admin_login["jwt"]
-    raw_refresh = admin_login["raw_refresh"]
-    projectID = project_post["id"]
-    api_key = project_post["api_key"]
+def test_expiredJWT(client: TestClient, admin_login):
+    #testadmin@example.com, adminadmin, Library
+    #We can remake it with the secret imported into this test class
+    expired = jwt.encode(
+        {"sub": "1", "exp": datetime.now(timezone.utc)-timedelta(seconds=1)},
+        JWT_SECRET_KEY, algorithm="HS256",
+        )
+    
+    response=client.get("/projects",headers={"Authorization": f"Bearer {expired}"})
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid Token"
     
 #Logging out, then trying to use that refresh token (expect 401)
-def test_loggedOutRefresh(client: TestClient, admin_login, project_post):
-    jwt = admin_login["jwt"]
+def test_loggedOutRefresh(client: TestClient, admin_login):
+    # adminadmin, Library
+    email = "testadmin@example.com"
     raw_refresh = admin_login["raw_refresh"]
-    projectID = project_post["id"]
-    api_key = project_post["api_key"]
     
+    response = client.post("/logout",json={"email": email, "raw_refresh": raw_refresh})
+    assert response.status_code == 200
+    
+    response = client.post("/token/refresh",
+                           json={"email": email,
+                                 "refresh": raw_refresh})
+    
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Refresh Error"

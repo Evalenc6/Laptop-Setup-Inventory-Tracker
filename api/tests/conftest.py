@@ -54,3 +54,9 @@ def project_post(client, admin_headers):
     r = client.post("/projects", json={"name": "Library"}, headers=admin_headers)
     assert r.status_code == 201
     return r.json()
+
+@pytest.fixture
+def db_session(client):
+    db = TestingSession()
+    yield db
+    db.close()

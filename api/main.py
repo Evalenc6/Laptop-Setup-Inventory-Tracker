@@ -283,7 +283,9 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
     matchingAdmin = db.query(models.Admins).filter(admin.email == models.Admins.email).first()
     if not matchingAdmin:
         raise HTTPException(status_code=401, detail="Admin doesn't exist")
-
+    if not matchingAdmin.refresh_hash:
+        raise HTTPException(status_code=401, detail="Refresh Error")
+    
     hashRefresh = hash_refresh_token(admin.refresh)
     if not hmac.compare_digest(matchingAdmin.refresh_hash, hashRefresh):
         raise HTTPException(status_code= 401, detail="Incorrect Refresh")
