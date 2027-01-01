@@ -117,7 +117,7 @@ def patchDeviceStepByStepID(serial_number: str, step_id: int, patchStep: schemas
     if not device:
         raise HTTPException(status_code=404, detail=f"Device {serial_number} doesn't exist")
     elif device.project_id != project_id:
-        raise HTTPException(status_code=404, detail="Device is part of Project ID:"+str(device.project_id))
+        raise HTTPException(status_code=404, detail="Device is not part of Project")
     
     device.last_seen = now
 

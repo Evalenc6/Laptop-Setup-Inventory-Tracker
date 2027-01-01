@@ -17,7 +17,6 @@ def test_basic_flow(client: TestClient, admin_login, project_post):
     #testadmin@example.com, adminadmin, Library
     jwt = admin_login["jwt"]
     raw_refresh = admin_login["raw_refresh"]
-    print(raw_refresh)
     projectID = project_post["id"]
     api_key = project_post["api_key"]
     #Get project
@@ -485,3 +484,83 @@ def test_UppercaseAdmin(client: TestClient, admin_login):
                         json = {"email": "testadmin2@example.com",
                                 "password": "adminadmin2"})
     assert response.status_code == 200
+    
+def test_notExistingDevice(client: TestClient, admin_login, project_post):
+    #Login and post project were ran from the headers already 
+    #Refresh and jwt in admin_login and project key is the project key
+    #testadmin@example.com, adminadmin, Library
+    jwt = admin_login["jwt"]
+    projectID = project_post["id"]
+    api_key = project_post["api_key"]
+    #Post Project App
+    appName = "Chrome"
+    response = client.post(f"/projects/{projectID}/app",
+                           json={"app_name": appName, "install_command": "winget install Google.Chrome",
+                                 "critical": True,"install_order": 1},
+                           headers={"Authorization": f"Bearer {jwt}"})
+    
+    assert response.status_code == 200
+    assert response.json() == {"project_app_id": 1}
+    
+    secondProjectName = "logistics"
+    response = client.post("/projects",
+                        headers={"Authorization": f"Bearer {jwt}"},
+                        json={"name": secondProjectName})
+    
+    assert response.status_code == 201
+    apiKeyB = response.json()["api_key"]
+    assert response.json() == {"id": 2,
+                             "name": "logistics",
+                             "api_key": apiKeyB}
+    projectIDB = 2
+
+    #Post Device
+    response = client.post("/devices",
+                           json={
+                               "serial_number": "SL2343",
+                               "model": "Latitude 5450",
+                               "windows_version": "24H2",
+                               "windows_edition": "Microsoft Windows 11 Pro"},
+                           headers={"Project-API-Key": api_key})
+    
+    assert response.status_code == 200
+    assert response.json() == [{"app_name": appName,
+                                "install_command": "winget install Google.Chrome",
+                                "critical": True,
+                                "install_order": 1}]
+    serial_number = "SL2343"
+    #Post Device Step
+    response = client.post(f"/devices/{serial_number}/step", 
+                          headers={"Project-API-Key": api_key},
+                          json={
+                              "app_name": appName,
+                              "status": 'running',
+                              "log_path": "C:/sys32/logpath/Chrome"
+                          })
+    
+    assert response.status_code == 200
+    timestamp = response.json()["timestamp"]
+    assert response.json() == {"install_step_id": 1, "timestamp": timestamp}
+    step_id = response.json()["install_step_id"]
+    
+    #Incorrect Serial Number
+    incorrectSerial = "SL2344"
+    response = client.patch(f"/devices/{incorrectSerial}/steps/{step_id}",
+                            headers={"Project-API-Key": api_key},
+                            json={
+                                "status": "succeeded",
+                            })
+    
+    assert response.status_code == 404
+    assert response.json()["detail"] == f"Device {incorrectSerial} doesn't exist"
+    
+    #Incorrect Project ID 
+    incorrectSerial = "SL2344"
+    response = client.patch(f"/devices/{serial_number}/steps/{step_id}",
+                            headers={"Project-API-Key": apiKeyB},
+                            json={
+                                "status": "succeeded",
+                            })
+    
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Device is not part of Project"
