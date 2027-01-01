@@ -408,7 +408,7 @@ def test_capitalEmails(client: TestClient, admin_login, project_post):
 #An expired refresh token
 def test_expiredRefreshToken(client: TestClient, admin_login, db_session):
     #
-    email = "testadmin@example.com"
+    email = "TESTADMIN@EXAMPLE.COM"
     admin = db_session.query(models.Admins).filter(models.Admins.email == email).first()
     admin.expires_at = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
     db_session.commit()    
@@ -468,3 +468,20 @@ def test_IncorrectEmailAndPassword(client: TestClient, admin_login):
     
     assert response.status_code == 401
     assert response.json()["detail"] == "Email or password didn't match"
+
+
+def test_UppercaseAdmin(client: TestClient, admin_login):
+    jwt = admin_login["jwt"]
+    #Post admin
+    response = client.post(f"/admin",
+                           headers={"Authorization": f"Bearer {jwt}"},
+                           json={"first_name": "test",
+                                 "last_name": "admin2",
+                                 "email": "tesTaDmin2@example.com",
+                                 "password": "adminadmin2"})
+    assert response.status_code == 200
+    
+    response = client.post("/login",
+                        json = {"email": "testadmin2@example.com",
+                                "password": "adminadmin2"})
+    assert response.status_code == 200

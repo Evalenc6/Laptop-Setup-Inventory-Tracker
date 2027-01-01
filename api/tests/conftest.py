@@ -35,12 +35,14 @@ def client():
 @pytest.fixture
 def admin_login(client):
     db = TestingSession()
+    upperEmail = "testadmin@example.com".upper()
     db.add(models.Admins(first_name="Test", last_name="Admin",
-                         email="testadmin@example.com",
+                         email=upperEmail,
                          password_hash=hash_admin_passwd("adminadmin")))
     db.commit()
     db.close()
     r = client.post("/login", json={"email": "testadmin@example.com", "password": "adminadmin"})
+
     assert r.status_code == 200
     return r.json()          # {"jwt": "...", "raw_refresh": "..."}
 

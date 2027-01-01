@@ -114,7 +114,9 @@ def patchDeviceStepByStepID(serial_number: str, step_id: int, patchStep: schemas
     now = datetime.now(timezone.utc).isoformat()
 
     device = db.query(models.Device).filter(serial_number == models.Device.serial_number).first()
-    if not device or device.project_id != project_id:
+    if not device:
+        raise HTTPException(status_code=404, detail=f"Device {serial_number} doesn't exist")
+    elif device.project_id != project_id:
         raise HTTPException(status_code=404, detail="Device is part of Project ID:"+str(device.project_id))
     
     device.last_seen = now
@@ -217,8 +219,9 @@ def patchProjectApp(projectID: int, appName: str, projectApp: schemas.PatchProje
 # refresh key so that the user can save as SameSite=Strict and httponly
 @app.post("/admin", dependencies=[Depends(verify_admin_jwt)])
 def postAdmin(admin: schemas.AdminCreate, db:Session=Depends(get_db)):
-    #Check if email already exists
-    if db.query(models.Admins).filter(admin.email == models.Admins.email).first():
+    #Check if email already exists and uppercase check
+    uppercaseEmail =admin.email.upper()
+    if db.query(models.Admins).filter(uppercaseEmail == models.Admins.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     
     #We don't create a JWT and refresh since a different admin added them
@@ -228,7 +231,7 @@ def postAdmin(admin: schemas.AdminCreate, db:Session=Depends(get_db)):
     newAdmin = models.Admins(
         first_name = admin.first_name,
         last_name = admin.last_name,
-        email = admin.email,
+        email = uppercaseEmail,
         password_hash = passwordHash
     ) 
     
@@ -280,7 +283,7 @@ def patchAdminPassword(updatedAdmin: schemas.AdminPatchPassword, db:Session=Depe
 # token that is stored
 @app.post("/token/refresh", response_model=schemas.RefreshTokenOut)
 def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
-    matchingAdmin = db.query(models.Admins).filter(admin.email == models.Admins.email).first()
+    matchingAdmin = db.query(models.Admins).filter(admin.email.upper() == models.Admins.email).first()
     if not matchingAdmin:
         raise HTTPException(status_code=401, detail="Admin doesn't exist")
     if not matchingAdmin.refresh_hash:
@@ -305,8 +308,9 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
 # in the backend it will also generate a new refresh token and jwt | 
 @app.post("/login", response_model=schemas.LoginOut)
 def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
+    #All emails are now stored all in uppercase
     matchingAdmin = (db.query(models.Admins)
-                     .filter(login.email.strip().lower() == models.Admins.email)).first()
+                     .filter(login.email.strip().upper() == models.Admins.email)).first()
     #I left it as the same message since I dont want malicous users to probe the databasse
     #with what emails exists.
     if not matchingAdmin:
@@ -329,7 +333,7 @@ def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
 def postLogout(logout: schemas.Logout, db:Session=Depends(get_db)):
     hashRefreshToken = hash_refresh_token(logout.raw_refresh)
     matchingAdmin = (db.query(models.Admins)
-                     .filter(logout.email == models.Admins.email, hashRefreshToken == models.Admins.refresh_hash)
+                     .filter(logout.email.upper() == models.Admins.email, hashRefreshToken == models.Admins.refresh_hash)
                      .first())
     
     #Idk how to feel about this one since 

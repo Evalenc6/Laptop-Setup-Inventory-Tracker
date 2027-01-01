@@ -70,18 +70,6 @@ def genAdminJWT(userID: str, role:str = "admin") -> str:
     token = jwt.encode(payload, JWT_SECRET_KEY, algorithm="HS256")
     return token
 
-def genExpiredJWT(userID: str, role:str = "admin") -> str:
-    now = datetime.now(timezone.utc)
-    payload ={
-        "sub": str(userID),
-        "role": role,
-        "iat": now,
-        "exp": datetime.now(timezone.utc) + timedelta(seconds=1)
-    }
-    
-    token = jwt.encode(payload, JWT_SECRET_KEY, algorithm="HS256")
-    return token
-
 #Changing this to JWT check is better since its everywhere in script
 def verify_admin_jwt(creds: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]):
     #jwt.decode will check if its expired or invalid signature 
