@@ -418,6 +418,7 @@ def test_expiredRefreshToken(client: TestClient, admin_login, db_session):
                                  "refresh": admin_login["raw_refresh"]})
     
     assert response.status_code == 401
+    assert response.json()["detail"] == "Refresh Expired logging user out"
     
 #An expired JWT
 def test_expiredJWT(client: TestClient, admin_login):
@@ -447,3 +448,23 @@ def test_loggedOutRefresh(client: TestClient, admin_login):
     
     assert response.status_code == 401
     assert response.json()["detail"] == "Refresh Error"
+
+def test_IncorrectEmailAndPassword(client: TestClient, admin_login):
+    correctEmail = "testadmin@example.com"
+    inCorrectEmail = "admin@example.com"
+    correctPassword = "adminadmin"
+    inCorrectPassword = "testadmin@example.com"
+
+    response = client.post("/login",
+                           json={"email": inCorrectEmail,
+                                 "password": correctPassword})
+    
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Email or password didn't match"
+    
+    response = client.post("/login",
+                               json={"email": correctEmail,
+                                     "password": inCorrectPassword})
+    
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Email or password didn't match"

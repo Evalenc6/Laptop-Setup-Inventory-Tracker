@@ -307,7 +307,10 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
 def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
     matchingAdmin = (db.query(models.Admins)
                      .filter(login.email.strip().lower() == models.Admins.email)).first()
-    
+    #I left it as the same message since I dont want malicous users to probe the databasse
+    #with what emails exists.
+    if not matchingAdmin:
+        raise HTTPException(status_code=401, detail="Email or password didn't match")
     if not (verify_admin_password(matchingAdmin.password_hash,login.password)):
         raise HTTPException(status_code=401, detail="Email or password didn't match")  
 
