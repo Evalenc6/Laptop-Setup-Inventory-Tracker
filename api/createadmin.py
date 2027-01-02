@@ -15,6 +15,7 @@ def bootstrap_admin():
         validate_email(admin_email)
     except EmailNotValidError as e:
         print(f"Invalid Email: {e}")
+        sys.exit(1)
     #Need to make sure that it checks whether the admin email is in email format
     admin_password = getpass("Admin password: ")
     
