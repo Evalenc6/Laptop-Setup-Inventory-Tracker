@@ -9,7 +9,7 @@ from models import Base, Admins
 load_dotenv(Path(__file__).parent / "api.env")
 
 def bootstrap_admin():
-    admin_email = input("Admin email: ").strip().upper()
+    admin_email = input("Admin email: ").strip()
     admin_password = getpass("Admin password: ")
     
     if not admin_email or not admin_password:
@@ -19,7 +19,7 @@ def bootstrap_admin():
     Base.metadata.create_all(bind=engine)
     
     with SessionLocal() as db:
-        stmt = select(Admins).where(Admins.email == admin_email)
+        stmt = select(Admins).where(Admins.email == admin_email.upper())
         existingAdmin = db.execute(stmt).scalar_one_or_none()
         
         if existingAdmin:

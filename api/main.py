@@ -231,7 +231,7 @@ def postAdmin(admin: schemas.AdminCreate, db:Session=Depends(get_db)):
     newAdmin = models.Admins(
         first_name = admin.first_name,
         last_name = admin.last_name,
-        email = uppercaseEmail,
+        email = admin.email,
         password_hash = passwordHash
     ) 
     

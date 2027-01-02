@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Text, Integer, Boolean, ForeignKey, UniqueConstraint 
+from sqlalchemy.orm import validates
 from database import Base
 
 class Device(Base):
@@ -47,6 +48,9 @@ class Admins(Base):
     first_name = Column(Text)
     last_name = Column(Text)
     email = Column(Text, unique=True)
+    @validates("email")
+    def uppercaseEmail(self,key,value):
+        return value.strip().upper()
     password_hash = Column(Text)
     refresh_hash = Column(Text, nullable=True)     
     expires_at = Column(Text, nullable=True) 
