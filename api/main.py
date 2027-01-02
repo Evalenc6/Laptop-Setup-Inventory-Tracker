@@ -16,6 +16,9 @@ models.Base.metadata.create_all(bind=engine)
 
 #Starting api
 app = FastAPI()
+def cleanEmail(email: str):
+    return email.strip().upper()
+
 
 #POST | /project
 @app.post("/projects", response_model=schemas.PostProjectRes, status_code=status.HTTP_201_CREATED, dependencies=[Depends(verify_admin_jwt)])
@@ -220,8 +223,8 @@ def patchProjectApp(projectID: int, appName: str, projectApp: schemas.PatchProje
 @app.post("/admin", dependencies=[Depends(verify_admin_jwt)])
 def postAdmin(admin: schemas.AdminCreate, db:Session=Depends(get_db)):
     #Check if email already exists and uppercase check
-    uppercaseEmail =admin.email.strip().upper()
-    if db.query(models.Admins).filter(uppercaseEmail == models.Admins.email).first():
+    cleanEmail = cleanEmail(admin.email)
+    if db.query(models.Admins).filter(cleanEmail == models.Admins.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     
     #We don't create a JWT and refresh since a different admin added them
@@ -283,7 +286,8 @@ def patchAdminPassword(updatedAdmin: schemas.AdminPatchPassword, db:Session=Depe
 # token that is stored
 @app.post("/token/refresh", response_model=schemas.RefreshTokenOut)
 def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
-    matchingAdmin = db.query(models.Admins).filter(admin.email.upper() == models.Admins.email).first()
+    cleanEmail = cleanEmail(admin.email)
+    matchingAdmin = db.query(models.Admins).filter(cleanEmail == models.Admins.email).first()
     if not matchingAdmin:
         raise HTTPException(status_code=401, detail="Admin doesn't exist")
     if not matchingAdmin.refresh_hash:
@@ -309,8 +313,9 @@ def postRefreshJWT(admin: schemas.RefreshToken, db:Session=Depends(get_db)):
 @app.post("/login", response_model=schemas.LoginOut)
 def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
     #All emails are now stored all in uppercase
+    cleanEmail = cleanEmail(login.email)
     matchingAdmin = (db.query(models.Admins)
-                     .filter(login.email.strip().upper() == models.Admins.email)).first()
+                     .filter(cleanEmail == models.Admins.email)).first()
     #I left it as the same message since I dont want malicous users to probe the databasse
     #with what emails exists.
     if not matchingAdmin:
@@ -332,8 +337,9 @@ def postLogin(login: schemas.Login, db:Session=Depends(get_db)):
 @app.post("/logout")
 def postLogout(logout: schemas.Logout, db:Session=Depends(get_db)):
     hashRefreshToken = hash_refresh_token(logout.raw_refresh)
+    cleanEmail = cleanEmail(logout.email)
     matchingAdmin = (db.query(models.Admins)
-                     .filter(logout.email.upper() == models.Admins.email, hashRefreshToken == models.Admins.refresh_hash)
+                     .filter(cleanEmail == models.Admins.email, hashRefreshToken == models.Admins.refresh_hash)
                      .first())
     
     #Idk how to feel about this one since 

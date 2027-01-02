@@ -591,3 +591,12 @@ def test_adminCases(client: TestClient, admin_login):
     assert response.status_code == 409
     assert response.json()["detail"] == "Email already registered"
 
+    #Not the correct email constraints
+    response = client.post(f"/admin",
+                           headers={"Authorization": f"Bearer {jwt}"},
+                           json={"first_name": "test",
+                                 "last_name": "admin2",
+                                 "email": "tes tadmin@example.com ",
+                                 "password": "adminadmin2"})
+    assert response.status_code == 422
+

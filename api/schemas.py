@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr
 #This file apparently is used to define what the api accepts from the
 #client and what is sends back
 #Models
@@ -50,7 +50,7 @@ class DeviceStepModel(BaseModel):
 class AdminCreate(BaseModel):
     first_name: str
     last_name: str
-    email: str
+    email: EmailStr
     password: str
     
     
