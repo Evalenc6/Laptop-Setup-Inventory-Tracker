@@ -220,7 +220,7 @@ def patchProjectApp(projectID: int, appName: str, projectApp: schemas.PatchProje
 @app.post("/admin", dependencies=[Depends(verify_admin_jwt)])
 def postAdmin(admin: schemas.AdminCreate, db:Session=Depends(get_db)):
     #Check if email already exists and uppercase check
-    uppercaseEmail =admin.email.upper()
+    uppercaseEmail =admin.email.strip().upper()
     if db.query(models.Admins).filter(uppercaseEmail == models.Admins.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     

@@ -564,3 +564,30 @@ def test_notExistingDevice(client: TestClient, admin_login, project_post):
     
     assert response.status_code == 404
     assert response.json()["detail"] == "Device is not part of Project"
+
+def test_adminCases(client: TestClient, admin_login):
+    #Login and post project were ran from the headers already 
+    #Refresh and jwt in admin_login and project key is the project key
+    #testadmin@example.com, adminadmin, Library
+    jwt = admin_login["jwt"]
+
+    #Uppercase
+    response = client.post(f"/admin",
+                           headers={"Authorization": f"Bearer {jwt}"},
+                           json={"first_name": "test",
+                                 "last_name": "admin",
+                                 "email": "testadmin@example.com",
+                                 "password": "adminadmin2"})
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Email already registered"
+    
+    #Random spaces in email
+    response = client.post(f"/admin",
+                           headers={"Authorization": f"Bearer {jwt}"},
+                           json={"first_name": "test",
+                                 "last_name": "admin2",
+                                 "email": " testadmin@example.com ",
+                                 "password": "adminadmin2"})
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Email already registered"
+
