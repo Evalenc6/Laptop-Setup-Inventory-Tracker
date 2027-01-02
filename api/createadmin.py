@@ -9,7 +9,7 @@ from models import Base, Admins
 load_dotenv(Path(__file__).parent / "api.env")
 
 def bootstrap_admin():
-    admin_email = input("Admin email: ").strip().lower()
+    admin_email = input("Admin email: ").strip().upper()
     admin_password = getpass("Admin password: ")
     
     if not admin_email or not admin_password:
